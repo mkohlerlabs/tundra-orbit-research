@@ -13,7 +13,18 @@
     html { background: #ede7df; color: #1c1511; font: 17px/1.7 'Instrument Sans', Arial, sans-serif; scroll-padding-top: 2rem }
     body { margin: auto; width: min(90%, 1088px) }
     h1, h2, h3, summary, .name { font: 400 2.55rem/1.08 'Cormorant Garamond', Georgia, serif; letter-spacing: -.025em; margin: 0 0 .5em }
-    h1 { font-size: clamp(3.4rem, 7.3vw, 6rem); letter-spacing: -.045em; margin: 0 0 .24em }
+    h1 {
+      font-size: clamp(2.55rem, 7.45vw, 5.3rem);
+      font-weight: 500;
+      line-height: 1.04;
+      letter-spacing: -.04em;
+      text-align: center;
+      text-wrap: balance;
+      margin: 0;
+      padding-bottom: clamp(2rem, 4vw, 3.5rem);
+      border-bottom: 1px solid #a99c8e;
+    }
+    h2 { font-weight: 550 }
     a { color: inherit; text-decoration-color: #9f9286; text-underline-offset: .22em }
     a:hover { color: #2f596d }
     header, footer { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 0; font-size: .86rem }
@@ -22,10 +33,10 @@
     .name { font-size: 1.15rem; margin: 0 }
     .name span { font: 600 .54rem 'Instrument Sans', sans-serif; border: 1px solid #bfb6ad; padding: .48rem .43rem; vertical-align: middle; margin-right: .55rem }
     nav a { margin-left: 1.35rem }
-    article, aside { max-width: 765px; margin: 0 auto }
-    article { padding: clamp(3rem, 7vw, 6rem) 0 1rem }
+    aside { max-width: 765px; margin: 0 auto }
+    article { padding: clamp(2.5rem, 5vw, 4.5rem) 0 1rem }
     .intro { font: italic 400 clamp(1.6rem, 3vw, 2.05rem)/1.25 'Cormorant Garamond', Georgia, serif; max-width: 37ch; color: #50463e; margin: 0 0 1.25em }
-    article section { margin: 3rem 0 }
+    article section { max-width: 765px; margin: 3rem auto }
     p { margin: .9em 0; text-wrap: pretty }
     figure { margin: 2rem 0 }
     img { width: 100%; height: auto; display: block }
