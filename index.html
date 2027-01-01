@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Watching the Great Lakes from a Tundra orbit — Michael Kohler</title>
+  <title>Designing a Tundra-Orbit Constellation to Monitor Harmful Algal Blooms in the Great Lakes — Michael Kohler</title>
+  <meta name="description" content="How I tested a 13-satellite LEO design and a four-satellite Tundra constellation for monitoring the Great Lakes, including imaging, downlinks, and single-satellite failures.">
   <style>
     @font-face { font-family: "Instrument Sans"; font-style: normal; font-weight: 300 700; src: url("media/f06bf9da926bae75-s.p.0pz0x0eczp58u.woff2") format("woff2") }
     @font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 300 700; src: url("media/01e4147cff8141ee-s.p.10ked.7w885.g.woff2") format("woff2") }
@@ -14,15 +15,14 @@
     body { margin: auto; width: min(90%, 1088px) }
     h1, h2, h3, summary, .name { font: 400 2.55rem/1.08 'Cormorant Garamond', Georgia, serif; letter-spacing: -.025em; margin: 0 0 .5em }
     h1 {
-      font-size: clamp(2.55rem, 7.45vw, 5.3rem);
+      font-size: clamp(2rem, 6.35vw, 4.65rem);
       font-weight: 500;
       line-height: 1.04;
       letter-spacing: -.04em;
       text-align: center;
       text-wrap: balance;
       margin: 0;
-      padding-bottom: clamp(2rem, 4vw, 3.5rem);
-      border-bottom: 1px solid #a99c8e;
+      padding: 0 .06em;
     }
     h2 { font-weight: 550 }
     a { color: inherit; text-decoration-color: #9f9286; text-underline-offset: .22em }
@@ -35,7 +35,15 @@
     nav a { margin-left: 1.35rem }
     aside { max-width: 765px; margin: 0 auto }
     article { padding: clamp(2.5rem, 5vw, 4.5rem) 0 1rem }
-    .intro { font: italic 400 clamp(1.6rem, 3vw, 2.05rem)/1.25 'Cormorant Garamond', Georgia, serif; max-width: 37ch; color: #50463e; margin: 0 0 1.25em }
+    .intro {
+      font: italic 400 clamp(1.3rem, 2.5vw, 1.8rem)/1.28 "Cormorant Garamond", Georgia, serif;
+      color: #50463e;
+      text-align: center;
+      text-wrap: balance;
+      margin: 1em auto 0;
+      padding: 0 max(0px, (100% - 800px) / 2) clamp(2rem, 4vw, 3.5rem);
+      border-bottom: 1px solid #a99c8e;
+    }
     article section { max-width: 765px; margin: 3rem auto }
     p { margin: .9em 0; text-wrap: pretty }
     figure { margin: 2rem 0 }
@@ -59,7 +67,29 @@
     .formula { margin: 1.1rem auto; font-size: clamp(.94rem, 3.5vw, 1.23rem); overflow-x: auto; padding: .32rem 0 }
     .formula math { margin: auto; width: max-content }
     article h3 {font-size:1.9rem}
+    h2, h3 { text-wrap: balance }
+    h2 { display: flex; gap: .38em; align-items: baseline }
+    .section-no { font: 500 .87rem "Instrument Sans", Arial, sans-serif; color: #61574f; letter-spacing: .04em }
+    img[hidden] { display: none }
+    figure img + img, figure img + video { margin-top: .8rem }
+    figcaption { line-height: 1.5 }
+    figcaption a { white-space: nowrap }
+    table { width: 100%; margin: 1.2rem 0 .5rem; line-height: 1.45; font-size: .94rem }
+    table :is(th,td) { padding: .7rem .3rem; min-width: 0 }
+    tr > :first-child { padding-left: 0 }
+    tr > :last-child { padding-right: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+    tbody th { font-weight: 400 }
+    tfoot, thead { font-weight: 600 }
+    thead th, tbody tr:last-child th, tbody tr:last-child td { border-color: #a99c8e }
+    li + li { margin-top: .75em }
+    ul { padding-left: 1.25em }
     @media (max-width: 620px) {
+      header { flex-wrap: wrap; gap: .45rem }
+      article h3 { font-size: 1.6rem }
+      article section { margin: 2.25rem auto }
+      h1 { font-size: clamp(2rem, 8.7vw, 2.9rem) }
+      table { font-size: .9rem }
+      .formula { font-size: clamp(.83rem, 4vw, 1.1rem) }
       html { font-size: 16px }
       h2 { font-size: 2.05rem }
       nav a { margin-left: .5rem }
@@ -70,103 +100,179 @@
 <body id="top">
   <header>
     <a class="name" href="#top"><span>MK</span>Michael Kohler</a>
-    <nav><a href="#design">Design</a> <a href="#results">Results</a></nav>
+    <nav aria-label="Study"><a href="#design">Design</a> <a href="#results">Results</a> <a href="#calculations">Math</a></nav>
   </header>
 
-  
+
   <main>
     <article>
-      <h1>Using a Tundra orbit to monitor algae blooms in the Great Lakes</h1>
+      <h1>Designing a <span style="white-space: nowrap">Tundra-Orbit</span> Constellation to Monitor Harmful Algal Blooms in the Great Lakes</h1>
+      <p class="intro">An independent investigation into satellite coverage, imaging constraints, and constellation resilience using Ansys Systems Tool Kit (STK).</p>
+
+      <section id="motivation">
+        <h2><span class="section-no">01</span> Motivation</h2>
+        <p>A friend of mine was developing a proposal for his engineering design class. He wanted to build a pump that could remove algae from lakes. As he explained his design, I found myself wondering about an earlier step. On a lake as large as Lake Erie, how would you determine where to deploy the pump?</p>
+        <p>I had used Ansys STK to simulate satellite orbits. I wanted to investigate whether a satellite constellation could help locate and monitor harmful algal blooms across all five Great Lakes.</p>
+        <p>My initial goal was to provide at least two observation opportunities per day. As the project progressed, I expanded that goal to include continuous orbital visibility, limits on imaging and data transmission, and the ability to keep the observation schedule intact if any one satellite failed.</p>
+      </section>
+
       <section id="design">
-        <h2>Design</h2>
-        <p>My friend in his engineering design class had to propose an idea for an algae pump cleaner thing that cleans lakes. While hearing his proposal, it made me curious about if I could do anything with my skills in STK related to this ecological issue.</p>
-        <p>My first idea was to put a lot of satellites in low Earth orbit. I started with ten observation sites, then realized I could hit every one of them and still miss a bloom between sites. So I switched to a grid covering the water in all five lakes.</p>
-        <p>For my first whole-lake design I put 13 satellites in separate circular orbits. Each flew 800 km up, with its orbit tilted 47° to the equator.</p>
+        <h2><span class="section-no">02</span> Initial Design</h2>
+        <p>I began by evaluating how often satellites in low Earth orbit (LEO) could observe ten sites. A satellite could pass over every designated site and still miss a bloom developing between them. To address that gap, I replaced the ten sites with a grid spanning the water surfaces of all five Great Lakes.</p>
+        <p>My first regional constellation consisted of 13 satellites in separate circular orbital planes, each at an altitude of 800 km and an inclination of 47°.</p>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>h</mi><mo>=</mo><mn>800</mn><mtext> </mtext><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">m</mi></mrow><mo separator="true">,</mo><mspace width="1em"/><mi>a</mi><mo>=</mo><mn>7,178.137</mn><mtext> </mtext><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">m</mi></mrow></mrow><annotation encoding="application/x-tex">h=800\,\mathrm{km},\quad a=7{,}178.137\,\mathrm{km}</annotation></semantics></math></span></div>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>e</mi><mo>=</mo><mn>0</mn><mo separator="true">,</mo><mspace width="1em"/><mi>i</mi><mo>=</mo><msup><mn>47</mn><mo>∘</mo></msup><mo separator="true">,</mo><mspace width="1em"/><mi>ω</mi><mo>=</mo><msub><mi>M</mi><mi>j</mi></msub><mo>=</mo><msup><mn>0</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">e=0,\quad i=47^\circ,\quad \omega=M_j=0^\circ</annotation></semantics></math></span></div>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="normal">Ω</mi><mi>j</mi></msub><mo>=</mo><msup><mn>69.618074</mn><mo>∘</mo></msup><mo>+</mo><mi>j</mi><mtext> </mtext><mfrac><msup><mn>360</mn><mo>∘</mo></msup><mn>13</mn></mfrac></mrow><annotation encoding="application/x-tex">\Omega_j=69.618074^\circ+j\,\frac{360^\circ}{13}</annotation></semantics></math></span></div>
-        <p>I numbered the satellites from j = 0 to 12. Both designs start at midnight UTC on August 1, 2026.</p>
-        <p>When I showed this to my friend though, he asked how much data the satellites would collect and when they’d send it back. I realized I forgot about including on board memory as a factor into my original design, as my satellite was based off of a hypothetical cone angle instead of an actual satellite's sensor.</p>
-        <p>This led me to pick the Ocean and Land Colour Instrument on Sentinel-3A as a reference because NOAA already uses Sentinel-3 imagery for Lake Erie. The camera records one line at a time as it flies over the water, so I replaced the cone with a narrow rectangular strip and used the time spent recording to estimate the data load.</p>
-        <p>Here is my first whole-lake design in STK:</p>
-        <figure hidden>
-          <img src="leo.png" alt="Thirteen low Earth orbits over the Great Lakes in STK" onload="this.parentElement.hidden=false">
-        </figure>
+        <p>I numbered the satellites from <var>j</var> = 0 to 12, separating successive orbital planes by approximately 27.69°. Both constellation designs used the same starting time, August 1, 2026, at 00:00 UTC.</p>
+
+        <h3>Incorporating realistic imaging constraints</h3>
+        <p>When I showed my initial design to a friend, he raised two questions I had overlooked. How much data would each satellite collect, and when would it transmit that data back to Earth?</p>
+        <p>My original sensor model used a conical field of view. It helped me determine when a lake was visible, but it gave me little information about how the camera would record an image or how much onboard storage it would need.</p>
+        <p>I selected the Ocean and Land Colour Instrument (OLCI) aboard Sentinel-3A as a reference because <a href="https://coastalscience.noaa.gov/science-areas/habs/hab-forecasts/lake-erie/satellite-imagery/">NOAA uses Sentinel-3 imagery to monitor blooms in Lake Erie</a>. To approximate the way OLCI records one line at a time, I replaced the cone with a narrow rectangular field of view. I then used the recording time and data rate to estimate how much data each observation would generate.</p>
+
         <figure>
+          <img src="leo.png" alt="Thirteen low Earth orbits over the Great Lakes in STK" width="1692" height="722" loading="lazy" decoding="async" onerror="this.hidden=true">
           <img src="leo.gif" width="1920" height="1080" loading="lazy" decoding="async"
                alt="STK animation showing 13 low Earth orbit satellites passing over the Great Lakes in map and globe views.">
+          <figcaption>Figure 1. Initial 13-satellite LEO constellation modeled in Ansys STK.</figcaption>
         </figure>
-        <p>Every grid point got at least two modeled daylight looks, three hours apart or more, on all 56 summer days. That mattered because cyanobacteria can <a href="https://repository.library.noaa.gov/view/noaa/68441/noaa_68441_DS1.pdf#page=37">move up and down in the water during the day</a>, so a bloom can look different by afternoon.</p>
-        <p>But what if it was cloudy during both passes and cleared up ten minutes later? I wanted a constellation that could continuously monitor the site in case something like this happened.</p>
+
+        <h3>Initial results</h3>
+        <p>On each of the 56 summer days I simulated, all 42,290 grid points received at least two daylight observation opportunities separated by three or more hours.</p>
+        <p>Observing the same water several times a day matters because <a href="https://repository.library.noaa.gov/view/noaa/68441/noaa_68441_DS1.pdf#page=37">cyanobacteria can move vertically through the water column</a>. A bloom can therefore appear to cover a different area in the afternoon than it did in the morning.</p>
+        <p>Even with multiple passes, clouds could obscure the water and clear just after a satellite had moved out of view. That possibility changed my research question. Could I keep all five lakes in view so a satellite would be in position when the clouds cleared?</p>
       </section>
-      <section>
-        <h2>What changed?</h2>
-        <p>I came across a <a href="https://arxiv.org/html/2605.26943v1">paper detailing different LEO constellations</a>. All the constellations listed there had anywhere between 24 (Globalstar) to over 9000 (Starlink). While I could have just increased my satellite count to increase coverage, I wanted to design a more clever solution.</p>
-        <p>This led me to <a href="https://www.esa.int/articles/about-us/directorates/space-transportation/types-of-orbits">geostationary satellites (GEO)</a>. They stay above a fixed point on the equator and can see the Great Lakes, but because of the Earth’s curvature, they view the lakes at an angle that can distort the images.</p>
-        <p>Then I found a <a href="https://conference.sdo.esoc.esa.int/proceedings/sdc7/paper/328/SDC7-paper328.pdf">study on retiring satellites in Tundra orbits</a>. What caught my attention was where the satellite spends its time. If I tilted an ellipse and put its far end over the Northern Hemisphere, the satellite would be moving slowest right where I wanted it. Tundra orbits can also collect imagery at ~55 degrees of latitude with very high-quality, making it a better choice than both LEO and GEO. Furthermore, “Tundra disposal orbit collision probability is much lower (by at least two orders of magnitude). This is attributable to the fact that the Tundra disposal orbit spends much less effective time in the LEO region.” (<a href="https://conference.sdo.esoc.esa.int/proceedings/sdc7/paper/328/SDC7-paper328.pdf#page=6">Jenkin</a>) If I can reduce the amount of satellites used in this constellation too, I can further reduce the risk of collision.</p>
+
+      <section id="alternatives">
+        <h2><span class="section-no">03</span> Evaluating Alternative Orbits</h2>
+        <p>Adding satellites in LEO could increase the frequency of visits. Before expanding the constellation, I wanted to see whether a different orbit could provide longer observation windows with fewer spacecraft.</p>
+
+        <h3>Geostationary orbit</h3>
+        <p>A geostationary satellite remains above a fixed point on Earth’s equator. That makes it an attractive option for continuous observation, although it appears lower in the sky as the observer moves farther north.</p>
+        <p>I had set a minimum satellite elevation of 55° above the local horizon to limit how obliquely the camera would view the water. Even when I selected the most favorable satellite longitude separately for each grid point, the highest elevation anywhere on the grid was <strong>42.21°</strong>. A geostationary satellite could see the lakes, but it could not meet my viewing requirement.</p>
+
+        <h3>Tundra orbit</h3>
+        <p>While reading a <a href="https://conference.sdo.esoc.esa.int/proceedings/sdc7/paper/328/SDC7-paper328.pdf">study on satellite disposal in Tundra orbits</a>, I became interested in how long these satellites could remain over northern latitudes.</p>
+        <p>A Tundra orbit is an inclined, highly elliptical geosynchronous orbit. By Kepler’s second law, a satellite moves most slowly near apogee, the point in its orbit farthest from Earth.</p>
+        <p>By placing apogee over the Northern Hemisphere, I could extend the time each satellite spent above the Great Lakes at a favorable viewing angle. I used that principle to design my second constellation.</p>
       </section>
-      <section id="results">
-        <h2>Results</h2>
-        <p>I placed four satellites in Tundra orbits and staggered their arrivals over the north by just under six hours. Each orbit starts with the same shape and tilt. I adjusted the size of each one slightly to keep the views lined up over a year (the shift is due to J2 Perturbations)</p>
+
+      <section id="constellation">
+        <h2><span class="section-no">04</span> Final Constellation Design</h2>
+        <p>I designed a constellation of four satellites in Tundra orbits, with successive satellites reaching apogee approximately six hours apart. All four started with the same eccentricity, inclination, and argument of perigee.</p>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>e</mi><mo>=</mo><mn>0.42</mn><mo separator="true">,</mo><mspace width="2em"/><mi>i</mi><mo>=</mo><msup><mn>63.434949</mn><mo>∘</mo></msup><mo separator="true">,</mo><mspace width="2em"/><mi>ω</mi><mo>=</mo><msup><mn>270</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">e=0.42,\qquad i=63.434949^\circ,\qquad\omega=270^\circ</annotation></semantics></math></span></div>
-        <p>Eccentricity e sets the shape, inclination i sets the tilt, and the argument of perigee ω puts the far end of the orbit in the north.</p>
-        <p>Here are the four Tundra orbits in STK. The long northern arcs give the satellites time to hand to collect imagery and downlink the data.</p>
-        <figure hidden>
-          <img src="01.png" alt="Four elliptical Tundra orbits above North America in STK" onload="this.parentElement.hidden=false">
-        </figure>
+        <p>Eccentricity <var>e</var> determines the shape of the orbit. Inclination <var>i</var> sets the tilt of the orbital plane relative to Earth’s equator. Setting the argument of perigee <var>ω</var> to 270° places apogee at the northernmost point of the orbit.</p>
+        <p>When I gave all four satellites the same initial semimajor axis, my model confirmed that two satellites could view the region during <strong>32,363 of 35,040</strong> quarter-hour intervals. Small changes in orbital period accumulate over a year, shifting where each satellite reaches apogee relative to the lakes.</p>
+        <p>To compensate for this drift, I adjusted each satellite’s semimajor axis individually. After those adjustments, the constellation met the dual-visibility requirement during <strong>all 35,040 intervals</strong>.</p>
+
         <figure>
+          <img src="01.png" alt="Four elliptical Tundra orbits above North America in STK" width="1687" height="721" loading="lazy" decoding="async" onerror="this.hidden=true">
           <img src="01.gif" width="1920" height="1080" loading="lazy" decoding="async"
                alt="STK animation showing the ground tracks and elliptical orbits of four Tundra satellites as they pass over the Great Lakes.">
+          <figcaption>Figure 2. Four-satellite Tundra constellation and corresponding ground tracks modeled in Ansys STK.</figcaption>
         </figure>
-        <p>At every one of the year’s 35,040 quarter-hour checks, at least two satellites had a qualifying view of the lakes. I used a codex to check positions from STK.</p>
-        <p>Taking a picture from that far away was a separate problem, as imagery quality degrades with distance. To combat that, I switched to a camera design based on <a href="https://iocs.ioccg.org/wp-content/uploads/2017/05/wed-0915-kiost-cho-s.pdf">GOCI-II</a>, which images ocean color from geostationary orbit. I recalculated the pixel size for the changing distance and split the Great Lakes into six rectangular images, or tiles, as the GOCI-II camera captures images in tiles.</p>
-        <p>I allowed 76 seconds to image each tile and 14 seconds to reposition. Six turns at 90 seconds each gave me a nine-minute scan. In a completed STK test, each of the two assigned satellites independently reached all 3,033 test points over those nine minutes.</p>
-        <p>Each satellite would store 2.13 GB per scan. At an assumed usable rate of 100 Mb/s, sending one copy to NASA’s Wallops station would take about 170 seconds. Since both satellites are photographing the same region, each one needs to send its own copy of the images back to Earth. The problem is that I assumed Wallops could only communicate with one satellite at a time.</p>
-        <p>I split each 30-minute observation cycle into several steps. Both satellites spend nine minutes scanning the Great Lakes. Once the scans are complete, the first satellite transmits its images to Wallops. The ground station then has three minutes to switch to the second satellite and receive its images. At an assumed transmission speed of 100 Mbps, each transfer takes just under three minutes.</p>
-        <p>The entire process takes approximately 19 minutes, leaving about 11 minutes before the next observation cycle begins.</p>
-        <h3>Why have two satellites take the same pictures?</h3>
-        <p>If one satellite fails, I still want to receive images of the lakes. By having two satellites independently collect and transmit the same observations, I can lose either one without losing that scheduled observation.</p>
-        <p>To test this, I simulated an entire year and found <strong>4,188 opportunities across 306 days</strong> when there was enough sunlight to photograph the lakes. I then simulated the failure of each of my four satellites individually. In every case, all 4,188 scheduled observations still had at least one functioning satellite capable of collecting the images and a reserved time to transmit them back to Earth.</p>
-        <p>This also explains why continuous orbital coverage doesn't necessarily mean continuous imaging. Even though my satellites can see the Great Lakes 24 hours a day, the cameras rely on reflected sunlight. During the winter, the Sun sometimes stays below my minimum elevation requirement of 20 degrees for the entire day.</p>
-        <p>The simulation demonstrates that the observation and transmission schedule can work under my assumptions. Cloud cover, atmospheric conditions and actual radio performance could change the results.</p>
+
+        <h3>Orbital coverage</h3>
+        <p>I evaluated the constellation at 15-minute intervals over 365 days. STK used the orbital trajectories I supplied and exported satellite positions. I analyzed those positions in Python, with assistance from OpenAI Codex in writing and checking the analysis code.</p>
+        <p>At each check, at least two satellites met the regional viewing requirements. If either satellite failed, the other would still have a view of all five lakes.</p>
       </section>
+
+      <section id="imaging">
+        <h2><span class="section-no">05</span> Imaging and Data Transmission</h2>
+        <h3>Sensor selection</h3>
+        <p>Moving the satellites farther from Earth meant that each camera pixel would represent a larger area of water. I needed to determine how much detail a camera could capture as the distance changed over the orbit.</p>
+        <p>I based my new sensor model on the <a href="https://iocs.ioccg.org/wp-content/uploads/2017/05/wed-0915-kiost-cho-s.pdf">Geostationary Ocean Color Imager II (GOCI-II)</a>. Because GOCI-II operates in geostationary orbit, I recalculated the ground dimensions of each pixel for the changing distances in my Tundra orbits.</p>
+        <p>I divided the Great Lakes region into six rectangular tiles. I allowed 76 seconds to acquire each image and 14 seconds to reposition the sensor. Six 90-second intervals produced one nine-minute regional scan.</p>
+        <p>In a completed nine-minute STK test, each of the two assigned satellites independently reached <strong>all 3,033 points</strong> on a separate 10 km test grid. This measured cumulative coverage across the six images. Neither camera had the entire region in a single frame.</p>
+
+        <h3>Downlink scheduling</h3>
+        <p>I estimated that each satellite would generate 2.13 GB per regional scan. At an assumed usable downlink rate of 100 Mb/s, transmitting one copy to NASA’s Wallops ground station would take approximately 170 seconds.</p>
+        <p>I limited the station to one satellite at a time. Both satellites could acquire images simultaneously, but I had to schedule their transmissions in sequence. I allowed 30 minutes for each observation cycle.</p>
+
+        <table aria-label="Time allocated in one 30-minute observation cycle" aria-describedby="rounding">
+          <thead><tr><th scope="col">Operation</th><th scope="col">Duration</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Regional image acquisition</th><td>9 min</td></tr>
+            <tr><th scope="row">Transmission preparation</th><td>30 sec</td></tr>
+            <tr><th scope="row">First downlink, including setup</th><td>3 min 11 sec</td></tr>
+            <tr><th scope="row">Ground station changeover</th><td>3 min</td></tr>
+            <tr><th scope="row">Second downlink, including setup</th><td>3 min 11 sec</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><th scope="row">Total cycle usage</th><td>18 min 51 sec</td></tr>
+            <tr><th scope="row">Remaining time</th><td>11 min 9 sec</td></tr>
+          </tfoot>
+        </table>
+        <p class="small" id="rounding">I rounded each duration independently. The totals use the unrounded transmission times.</p>
+      </section>
+
+      <section id="results">
+        <h2><span class="section-no">06</span> Results and Failure Analysis</h2>
+        <p>I assigned two satellites to acquire and transmit each scheduled scan independently. Each satellite had its own transmission window, so either could complete the assignment if the other became unavailable.</p>
+        <p>To test that redundancy, I simulated the permanent loss of each satellite in turn. I kept the original observation times and ground station reservations fixed in all four tests.</p>
+
+        <h3 id="simulation">Simulation results</h3>
+        <table aria-labelledby="simulation">
+          <thead><tr><th scope="col">Metric</th><th scope="col">Result</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Simulation duration</th><td>365 days</td></tr>
+            <tr><th scope="row">Satellites</th><td>4</td></tr>
+            <tr><th scope="row">Orbital coverage intervals evaluated</th><td>35,040</td></tr>
+            <tr><th scope="row">Intervals with dual-satellite visibility</th><td>100%</td></tr>
+            <tr><th scope="row">Scheduled regional scans</th><td>4,188</td></tr>
+            <tr><th scope="row">Days with qualifying observations</th><td>306</td></tr>
+            <tr><th scope="row">Scheduled data transfers</th><td>8,376</td></tr>
+            <tr><th scope="row">Single-satellite failure scenarios</th><td>4</td></tr>
+          </tbody>
+          <tfoot><tr><th scope="row">Scheduled scans retained after any single failure</th><td>100%</td></tr></tfoot>
+        </table>
+        <p>At the assumed data rate, all 8,376 proposed transfers fit within the Wallops contact windows calculated by STK. In every failure scenario, all 4,188 scans retained at least one satellite with a scheduled imaging command and a contact window long enough to transmit the data.</p>
+
+        <h3>Limitations</h3>
+        <p>Continuous orbital visibility does not guarantee continuous imaging. The optical sensor relies on reflected sunlight. From November 22 through January 19, none of the nine-minute windows I tested met my 20° minimum solar elevation across the entire region. That left 59 days without a qualifying scan.</p>
+        <p>The yearlong verification checked the viewing geometry, imaging commands, and station contacts. The detailed STK camera test covered a single nine-minute scan. I did not verify camera coverage for every scheduled scan in STK.</p>
+        <p>The schedule assumes sufficient onboard storage, a usable downlink rate of 100 Mb/s, and access to Wallops during the reserved windows. Cloud cover, atmospheric conditions, sensor performance, and radio reliability would affect how many usable images reached the ground.</p>
+      </section>
+
       <section id="calculations">
-        <h2>How I calculated the orbits</h2>
-        <h3>How big should the ellipse be?</h3>
-        <p>I wanted one trip around Earth in the time Earth turns once relative to the stars. That’s a sidereal day, about four minutes shorter than a clock day (23:56 vs 24hrs). Solving Kepler’s third law for the semimajor axis a gives half the distance across the widest part of the ellipse.</p>
+        <h2><span class="section-no">07</span> Orbital Calculations</h2>
+        <h3>Determining the semimajor axis</h3>
+        <p>For a geosynchronous orbit, I set the orbital period equal to one sidereal day, the time Earth takes to rotate once relative to the stars. That is approximately 23 hours and 56 minutes.</p>
+        <p>I solved Kepler’s third law for the initial semimajor axis.</p>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>T</mi><mo>=</mo><mn>2</mn><mi>π</mi><msqrt><mfrac><msup><mi>a</mi><mn>3</mn></msup><mi>μ</mi></mfrac></msqrt><mspace width="1em"/><mo>⟹</mo><mspace width="1em"/><mi>a</mi><mo>=</mo><mroot><mfrac><mrow><mi>μ</mi><msup><mi>T</mi><mn>2</mn></msup></mrow><mrow><mn>4</mn><msup><mi>π</mi><mn>2</mn></msup></mrow></mfrac><mn>3</mn></mroot></mrow><annotation encoding="application/x-tex">T=2\pi\sqrt{\frac{a^3}{\mu}}\quad\Longrightarrow\quad a=\sqrt[3]{\frac{\mu T^2}{4\pi^2}}</annotation></semantics></math></span></div>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>a</mi><mo>=</mo><mroot><mfrac><mrow><mn>398,600.4418</mn><mtext> </mtext><mo stretchy="false">(</mo><mn>86,164.09</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup></mrow><mrow><mn>4</mn><msup><mi>π</mi><mn>2</mn></msup></mrow></mfrac><mn>3</mn></mroot></mrow><annotation encoding="application/x-tex">a=\sqrt[3]{\frac{398{,}600.4418\,(86{,}164.09)^2}{4\pi^2}}</annotation></semantics></math></span></div>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>a</mi><mo>≈</mo><mn>42,164.17</mn><mtext> </mtext><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">m</mi></mrow></mrow><annotation encoding="application/x-tex">a\approx42{,}164.17\,\mathrm{km}</annotation></semantics></math></span></div>
-        <p>T is the period in seconds. μ is Earth’s gravitational parameter in km³/s². This starting estimate ignores Earth’s bulge (J2 Perturbation). Drift corrections brought the four final axes to between 42,154.85 and 42,161.60 km.</p>
-        <h3>Why four satellites?</h3>
-        <p>During a single orbit, each satellite could keep the Great Lakes in view for approximately 12.91 hours. I defined this coverage window as W.</p>
-        <p>If I evenly space N satellites throughout an orbital period T, a new satellite begins covering the lakes every T/N hours. However, if one satellite fails, the remaining satellites must bridge a gap twice as long, increasing the time between coverage starts to 2T/N hours.</p>
-        <p>To maintain continuous coverage after a single satellite failure, each satellite's coverage window must be long enough to span that gap.</p>
+        <p>Here, <var>T</var> is the orbital period in seconds, <var>a</var> is the semimajor axis in kilometers, and <var>μ</var> is Earth’s gravitational parameter in km³/s².</p>
+        <p>This calculation assumes an idealized two-body system. After accounting for orbital perturbations and correcting for long-term drift, my final semimajor axes ranged from 42,154.85 km to 42,161.60 km.</p>
+
+        <h3>Determining the minimum constellation size</h3>
+        <p>In my single-orbit model, each satellite provided approximately 12.91 hours of qualifying regional visibility. I defined that observation window as <var>W</var>.</p>
+        <p>For <var>N</var> evenly phased satellites with orbital period <var>T</var>, successive observation windows begin <var>T</var>/<var>N</var> hours apart. If one satellite fails, the longest interval between window starts doubles to 2<var>T</var>/<var>N</var>. To avoid a gap, each observation window must last at least that long.</p>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><mrow><mn>2</mn><mi>T</mi></mrow><mi>N</mi></mfrac><mo>≤</mo><mi>W</mi><mspace width="1em"/><mo>⟹</mo><mspace width="1em"/><msub><mi>N</mi><mi mathvariant="normal">min</mi></msub><mo>=</mo><mrow><mo fence="true">⌈</mo><mfrac><mrow><mn>2</mn><mi>T</mi></mrow><mi>W</mi></mfrac><mo fence="true">⌉</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{2T}{N}\le W\quad\Longrightarrow\quad N_{\min}=\left\lceil\frac{2T}{W}\right\rceil</annotation></semantics></math></span></div>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>N</mi><mi mathvariant="normal">min</mi></msub><mo>=</mo><mrow><mo fence="true">⌈</mo><mfrac><mrow><mn>2</mn><mo stretchy="false">(</mo><mn>23.933883</mn><mo stretchy="false">)</mo></mrow><mn>12.905854</mn></mfrac><mo fence="true">⌉</mo></mrow><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">N_{\min}=\left\lceil\frac{2(23.933883)}{12.905854}\right\rceil=4</annotation></semantics></math></span></div>
-        <p>With three, the wait after a failure would be almost 16 hours. With four, it’s just under 12 hours, leaving 56 minutes of overlap. Four is the minimum for this evenly spaced model. I didn’t test every possible orbit.</p>
-        <h3>How far apart should they start?</h3>
-        <p>Once I determined that I needed four satellites, I had to figure out how to position them so that each one would take over as the previous satellite moved away from the Great Lakes.</p>
-        <p>A Tundra orbit takes approximately 23 hours and 56 minutes to complete one revolution. By dividing that period equally among four satellites, I could have a new satellite reach its highest point, called apogee, approximately every six hours.</p>
+        <p>With three satellites, losing one would leave nearly 16 hours between the starts of successive windows, exceeding the 12.91 hours available. With four satellites, the interval falls to just under 12 hours, leaving approximately 56 minutes of overlap.</p>
+        <p>Four satellites were therefore the minimum for this orbital geometry and uniform phasing.</p>
+
+        <h3>Determining orbital phasing</h3>
+        <p>To distribute the observation windows evenly throughout the day, I separated successive apogee passages by one-quarter of a sidereal day.</p>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>=</mo><mfrac><mrow><mn>86,164.09</mn><mtext> </mtext><mi mathvariant="normal">s</mi></mrow><mn>4</mn></mfrac><mo>≈</mo><mn>5</mn><mtext> </mtext><mi mathvariant="normal">h</mi><mtext>  </mtext><mn>59</mn><mtext> </mtext><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></mrow><annotation encoding="application/x-tex">\Delta t=\frac{86{,}164.09\,\mathrm{s}}{4}\approx5\,\mathrm{h}\;59\,\mathrm{min}</annotation></semantics></math></span></div>
-        <p>However, during those six hours, Earth rotates approximately 90 degrees. If I placed all four satellites in the same orbital plane, the Great Lakes would have rotated away from the region beneath the next satellite's apogee.</p>
-        <p>To account for Earth's rotation, I adjusted two orbital parameters:</p>
+        <p>Earth rotates approximately 90° during that time. To bring each satellite to apogee over approximately the same geographic region, I adjusted two orbital parameters.</p>
         <ul>
-        <li><strong>Right Ascension of the Ascending Node (Ω)</strong> determines the orientation of the orbital plane. I rotated each successive plane forward by 90 degrees to compensate for Earth's rotation.</li>
-        <li><strong>Mean Anomaly (M)</strong> determines where the satellite is in its orbital cycle. I shifted each successive satellite backward by 90 degrees so that it would reach apogee a quarter of an orbital period later.</li>
+          <li><strong>Right ascension of the ascending node (RAAN).</strong> I increased the angle <var>Ω</var> by 90° for each successive orbital plane to account for Earth’s rotation.</li>
+          <li><strong>Mean anomaly.</strong> I offset each successive satellite’s mean anomaly <var>M</var> by −90° so it would reach apogee a quarter of an orbit later.</li>
         </ul>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi mathvariant="normal">Ω</mi><mo>=</mo><mfrac><msup><mn>360</mn><mo>∘</mo></msup><mn>4</mn></mfrac><mo>=</mo><msup><mn>90</mn><mo>∘</mo></msup><mo separator="true">,</mo><mspace width="2em"/><mi mathvariant="normal">Δ</mi><mi>M</mi><mo>=</mo><mo>−</mo><msup><mn>90</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">\Delta\Omega=\frac{360^\circ}{4}=90^\circ,\qquad\Delta M=-90^\circ</annotation></semantics></math></span></div>
-        <p>Using my first satellite as the reference, I calculated the starting parameters for all four satellites.</p>
+        <p>Using the first satellite as my reference, I calculated the starting angles for satellites <var>j</var> = 0, 1, 2, 3.</p>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="normal">Ω</mi><mi>j</mi></msub><mo>=</mo><mo stretchy="false">(</mo><msup><mn>135.443074</mn><mo>∘</mo></msup><mo>+</mo><msup><mn>90</mn><mo>∘</mo></msup><mi>j</mi><mo stretchy="false">)</mo><mtext> </mtext><mo lspace="0.22em" rspace="0.22em"><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi></mrow></mo><mtext> </mtext><msup><mn>360</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">\Omega_j=(135.443074^\circ+90^\circ j)\bmod 360^\circ</annotation></semantics></math></span></div>
         <div class="formula"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>M</mi><mi>j</mi></msub><mo>=</mo><mo stretchy="false">(</mo><msup><mn>180</mn><mo>∘</mo></msup><mo>−</mo><msup><mn>90</mn><mo>∘</mo></msup><mi>j</mi><mo stretchy="false">)</mo><mtext> </mtext><mo lspace="0.22em" rspace="0.22em"><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">d</mi></mrow></mo><mtext> </mtext><msup><mn>360</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">M_j=(180^\circ-90^\circ j)\bmod 360^\circ</annotation></semantics></math></span></div>
-        <p>Where j=0,1,2,3.</p>
-        <p>I used mean anomaly because satellites travel faster near Earth and slower farther away. Spacing them equally in time therefore requires unequal angular spacing along the physical ellipse.</p>
-        <p>Together, these adjustments allow each satellite to reach apogee over approximately the same geographic region, six hours after the previous one, creating a repeating cycle of coverage over the Great Lakes.</p>
+        <p>I used mean anomaly to establish consistent timing because a satellite’s speed varies along an elliptical orbit. Equal intervals of time correspond to unequal angular displacements along the orbit. Together, the two offsets established a repeating sequence of observation windows over the Great Lakes.</p>
       </section>
-      <section>
-        <h2>Conclusion</h2>
-        <p>I started this project wondering how satellites could help my friend locate algae blooms. I found that four satellites in Tundra orbits could maintain continuous visibility of the Great Lakes, even if one satellite failed. My simulation also identified 4,188 daylight opportunities to collect and transmit imagery over a year.</p>
-        <p>The next step is to compare those opportunities with real cloud cover and recorded algae blooms to determine how useful this constellation would be in practice.</p>
+
+      <section id="conclusion">
+        <h2><span class="section-no">08</span> Conclusion</h2>
+        <p>What began as a question about locating algal blooms developed into an investigation of orbital mechanics, remote sensing, data transmission, and spacecraft redundancy.</p>
+        <p>My initial 13-satellite LEO constellation met the twice-daily observation requirement throughout the summer evaluation. The four-satellite Tundra constellation provided two qualifying views at every quarter-hour check over a year. All 4,188 scheduled scans retained an imaging and downlink opportunity after the simulated loss of any one satellite.</p>
+        <p>These results suggest that highly elliptical orbits could support persistent regional observation at northern latitudes. My next step is to compare the simulated observation windows with historical cloud cover and records of harmful algal blooms. That would help me estimate how often the constellation could have captured a useful image of a bloom when someone needed to locate it.</p>
       </section>
     </article>
   </main>
